@@ -2,13 +2,139 @@ See our [HackMD raw notes](https://hackmd.io/yV4qDRZHTbelCLnW-YQJuA?both#Project
 
 ----------------------------------------------------
 
+- [<font color='red'> Running the khmer paper script pipeline </font>](#-font-color--red---running-the-khmer-paper-script-pipeline---font-)
+      - [2018-07-26](#2018-07-26)
+  * [1. Origin pipeline (AWS)](#1-origin-pipeline--aws-)
+    + [1.1 First, start up an EC2 instance using starcluster](#11-first--start-up-an-ec2-instance-using-starcluster)
+    + [1.2 Now, log in!](#12-now--log-in-)
+    + [1.3.1 Installing software and running script](#131-installing-software-and-running-script)
+    + [1.3.2 Installing necessary software](#132-installing-necessary-software)
+    + [1.3.3 Running the pipeline](#133-running-the-pipeline)
+    + [1.3.4 Producing the paper](#134-producing-the-paper)
+  * [2. Jetstream pipeline](#2-jetstream-pipeline)
+    + [2.1 Create a Jetstream instance](#21-create-a-jetstream-instance)
+    + [2.2 Download the datasets and corrected software_install.sh file](#22-download-the-datasets-and-corrected-software-installsh-file)
+    + [2.3 Run the pipeline](#23-run-the-pipeline)
+    + [2.4 Generate paper](#24-generate-paper)
+  * [3. Docker container pipeline](#3-docker-container-pipeline)
+    + [3.1 Build container from scratch](#31-build-container-from-scratch)
+    + [3.2 Get the docker container from dockerhub](#32-get-the-docker-container-from-dockerhub)
+  * [4. Singularity pipeline](#4-singularity-pipeline)
+    + [4.1 An easier way (current broken! need to fix)](#41-an-easier-way--current-broken--need-to-fix-)
+  * [[5. ipython notebook]() [![Binder](https://mybinder.org/badge.svg)](https://mybinder.org/v2/gh/Yingru/2013-khmer-counting.git/master)](#-5-ipython-notebook-------binder--https---mybinderorg-badgesvg---https---mybinderorg-v2-gh-yingru-2013-khmer-countinggit-master-)
+
+<small><i><a href='http://ecotrust-canada.github.io/markdown-toc/'>Table of contents generated with markdown-toc</a></i></small>
+
+
 ## 1. Origin pipeline (AWS)
-Follow the README on
-https://github.com/dib-lab/2013-khmer-counting
+following original [github](git@github.com:dib-lab/2013-khmer-counting.git)
+
+Here are some brief notes on how to run the pipeline for our 2013 khmer counting paper on an Amazon EC2 rental instance.  Using these commands you should be able to completely recapitulate the paper.
+
+The instructions below will reproduce all of the figures in the paper, and will then compile the paper from scratch using the new figures. Starting up a machine and get necessary data for reproduction: 
+
+-------------------------------------------------------------------------
+### 1.1 First, start up an EC2 instance using starcluster
+` starcluster start -o -s 1 -i m2.2xlarge -n ami-999d49f0 pipeline`
+
+
+You can also do this via the AWS console; just use ami-999d49f0, and start an instance with 30gb or more of memory. Make sure that port 22 (SSH) and port 80 (HTTP) are open; you'll need the first one to log in, and the second one to connect to the ipython notebook.
+
+### 1.2 Now, log in!
+` starcluster sshmaster pipeline `
+
+(or just ssh in however you would normally do it.)
+
+### 1.3.1 Installing software and running script
+```bash
+#a. First go to /mnt/ because we do not have enough space in home directory
+cd /mnt
+
+#b. Now, check out the source repository and grab the initial datasets
+git clone https://github.com/ngs-docs/ngs-scripts
+
+git clone https://github.com/ged-lab/2013-khmer-counting.git
+cd 2013-khmer-counting
+
+curl -O http://public.ged.msu.edu.s3.amazonaws.com/2013-khmer-counting/2013-khmer-counting-data.tar.gz
+
+tar xzf 2013-khmer-counting-data.tar.gz
+
+```
+
+### 1.3.2 Installing necessary software
+
+Before we get started, we need to install all the necessary software(including khmer), including:
+
+ - Tallymer
+ - Jellyfish
+ - DSK
+ - KMC
+ - BFCount
+ - Turtle
+ - QUAST
+ - FASTX-toolkit
+ - seqtk
+ - ipython
+ - LaTex
+ - Velvet
+ - Java
+ - screed
+ - khmer
+ 
+ ```bash
+ cd /mnt/2013-khmer-counting/pipeline
+ bash software_install.sh
+ ```
+ 
+### 1.3.3 Running the pipeline
+Now go into the pipeline directory and run the pipeline.  This will take a few hours, so you might want to do it in 'screen' (see [**Running long jobs on UNIX**](http://ged.msu.edu/angus/tutorials-2011/unix_long_jobs.html) )
+```
+cd /mnt/2013-khmer-counting/pipeline
+make KHMER=/usr/local/src/khmer
+```
+
+### 1.3.4 Producing the paper
+```
+# Once the job successfully completes, copy the data over to the ../data/ directory
+make copydata
+
+# Run the ipython notebook server
+cd ../notebook
+ipython notebook --no-browser --ip=* --port=80 &
+```
+
+
+Connect into the ipython notebook (it will be running at 'http://<your EC2 hostname>'); if the above command succeeded but you can't connect in, you probably forgot to enable port 80 on your EC2 firewall.
+
+Once you're connected in, select the 'khmer-counting' notebook (should be the only one on the list) and open it.  Once open, go to the 'Cell...' menu and select 'Run all'.
+
+Now go back to the command line and execute:
+```
+cd ../
+make
+```
+
+and voila, 'khmer-counting.pdf' will contain the paper with the figures you just created.
 
 -------------------------------------------------------------------------
 ## 2. Jetstream pipeline
 <font color='red'> Key concept is that it is actually working at this moment. Today: 2018-07-26 </font>
+
+### 2.1 Create a Jetstream instance
+- Log onto Jetstream here: https://jetstream-cloud.org/
+- Create Jetstream instance (Project -> New -> Instance):
+    - Instance Name: Ubuntu 14 (with docker) if you want to use the same instance later to test docker images
+    - Flavor:  m1.large (CPU: 10, Mem: 30 GB, Disk: 60 GB)
+    - Volume: if you want to run the full analysis, require additional 1 TB volume. If testing smaller test file, 100 GB volume would be enough.
+        - Create new volume (Project -> New -> Volume)
+        -  Make sure your volume is on the same provider as your instance
+        - Set it for ~100GB
+        - When you create this volume there is a 'bug' in Atmosphere that will say you are 'over quota' - please ignore
+    - [Jetstream wiki on volume](https://iujetstream.atlassian.net/wiki/spaces/JWT/pages/32899126/Attach+a+Volume)
+    -  To attach your volume to your instance
+    `df -lh` will show you the name and size of your volume (e.g., /vol_b)
+    - Go to the 'Project' page, click the Volume you just created, click 'Attach' in the bar on the right side of the page, and select your instance.
 
 ### 2.2 Download the datasets and corrected software_install.sh file
 ```
@@ -56,7 +182,7 @@ make KHMER=/usr/local/src/khmer
 Now you suppose to have all the files produced and ready to make plots.
 
 ### 2.4 Generate paper
-
+This would be the same as in [1.3.4](# 1.3.4 producing the paper)
 ```
 #a. copyig data
 make copydata
