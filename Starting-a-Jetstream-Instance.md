@@ -1,0 +1,13 @@
+- Log onto Jetstream here: https://jetstream-cloud.org/
+- Create Jetstream instance (Project -> New -> Instance):
+    - Instance Name: Ubuntu 14 (with docker) if you want to use the same instance later to test docker images
+    - Flavor:  m1.large (CPU: 10, Mem: 30 GB, Disk: 60 GB)
+    - Volume: if you want to run the full analysis, require additional 1 TB volume. If testing smaller test file, 100 GB volume would be enough.
+        - Create new volume (Project -> New -> Volume)
+        -  Make sure your volume is on the same provider as your instance
+        - Set it for ~100GB
+        - When you create this volume there is a 'bug' in Atmosphere that will say you are 'over quota' - please ignore
+    - [Jetstream wiki on volume](https://iujetstream.atlassian.net/wiki/spaces/JWT/pages/32899126/Attach+a+Volume)
+    -  To attach your volume to your instance
+    `df -lh` will show you the name and size of your volume (e.g., /vol_b)
+    - Go to the 'Project' page, click the Volume you just created, click 'Attach' in the bar on the right side of the page, and select your instance.
