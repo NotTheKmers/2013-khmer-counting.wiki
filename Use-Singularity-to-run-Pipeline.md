@@ -30,6 +30,8 @@ singularity pull docker:yingruxu/khmer_yingru:latest
 ```
 
 ### 6. Run the pipeline with the Singularity container
+
+# you need to mount it on /tmp folder as this is the docker container entrypoint
 ```
-singularity exec khmer_yingru.simg make KHMER=/usr/local/src/khmer
+singularity run -B $PWD:/tmp khmer_yingru.simg    
 ```
