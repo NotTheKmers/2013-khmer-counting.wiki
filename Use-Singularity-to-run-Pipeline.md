@@ -26,7 +26,7 @@ cd pipeline/
 
 ### 5. Pull the Singularity image from Dockerhub
 ```
-singularity pull docker:yingruxu/khmer_yingru:latest
+singularity pull docker://yingruxu/khmer_yingru:latest
 ```
 
 ### 6. Run the pipeline with the Singularity container
